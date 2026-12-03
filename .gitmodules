@@ -1,3 +1,4 @@
 [submodule "ssh_setup"]
 	path = ssh_setup
 	url = ../ssh-setup.git
+	branch = main
