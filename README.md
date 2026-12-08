@@ -5,7 +5,7 @@
 
 To set up your Seeed Studio J401 carrier board, flash it first by following the [official documentation by Seeed Studio](https://wiki.seeedstudio.com/reComputer_J4012_Flash_Jetpack/#flash-jetpack) up until you reach the initial configuration setup on the board itself.
 
-During the initial configuration setup on the board itself, ensure you have internet access via tha LAN interface and configure the OS as in the table below. Note that any options that are not specifically listed in the table either have an obvious choice or are irrelevant.
+During the initial configuration setup on the board itself, ensure you have internet access via the LAN interface and configure the OS as in the table below. Note that any options that are not specifically listed in the table either have an obvious choice or are irrelevant.
 
 | Setting | Value |
 | -------- | ------- |
@@ -26,9 +26,9 @@ To set up this repository you can do one of the following:
 
     ```bash
     URL=https://github.com/sfg-autonomous-systems/sfg_seeed_studio_j401_setup.git; \
-    PATH=~/Documents/seeed_studio_j401_setup; \
-    git clone --recurse-submodule "${URL}" "${PATH}" && \
-    sudo "${PATH}/setup" "${USER}"
+    DIR=~/Documents/sfg_seeed_studio_j401_setup; \
+    git clone --recurse-submodules "${URL}" "${DIR}" && \
+    sudo "${DIR}/setup" "${USER}"
     ```
 
 - If you do not have access to the internet, you may transfer the repository via a USB stick and run the included `setup` script with sudo privileges manually.
