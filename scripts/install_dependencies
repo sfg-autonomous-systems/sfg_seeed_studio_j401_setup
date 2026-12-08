@@ -23,13 +23,20 @@ sfg_seeed_studio_j401_setup__install_jtop() {
     local END_TEXT="< Done installing jtop."
 
     sfg_bash_utils__print_info "${START_TEXT}"
-    apt install -y python3-pip
-    pip3 install jetson-stats==7.2.2
+    apt install -y python3-pip python3-setuptools
+    # Ubuntu 24.04 marks the system Python as externally managed (PEP 668). jetson-stats has to be installed system wide
+    # for its service, which is what the jetson-stats README recommends for Ubuntu 24.04.
+    #
+    # Keep the version in sync with sfg_agent_devcontainer: jtop refuses to connect if the versions of the service on the
+    # host and the client in the container differ.
+    pip3 install --break-system-packages jetson-stats==7.2.2
     jtop --install-service
     sfg_bash_utils__print_info "${END_TEXT}"
 }
 
-# Install Docker as described in https://docs.docker.com/engine/install/ubuntu/#install-using-the-repository.
+# Seeed's JetPack 7.2 image already ships Docker (with the NVIDIA container runtime configured). Only install it as
+# described in https://docs.docker.com/engine/install/ubuntu/#install-using-the-repository if it is missing, and add the
+# user to the docker group.
 sfg_seeed_studio_j401_setup__install_docker() {
     local username="${1}"
 
@@ -41,29 +48,24 @@ sfg_seeed_studio_j401_setup__install_docker() {
     local END_TEXT="< Done installing Docker."
 
     sfg_bash_utils__print_info "${START_TEXT}"
-    local docker_override_conf="/etc/systemd/system/docker.service.d/override.conf"
-    mkdir -p "$(dirname "${docker_override_conf}")"
 
-    cat <<-EOF >"${docker_override_conf}"
-	[Service]
-	# Fix for iptables raw issue on NVIDIA Jetson (https://forums.developer.nvidia.com/t/another-solution-with-iptables-raw-issue/328477).
-	# Apparently not recommended for production environments (https://docs.docker.com/engine/release-notes/28/#networking-5) but we just
-	# a bunch of amateurs anyways.
-	Environment="DOCKER_INSECURE_NO_IPTABLES_RAW=1"
-	EOF
+    if command -v docker >"/dev/null" 2>&1; then
+        sfg_bash_utils__print_info "Docker is already installed."
+    else
+        apt update
+        apt install -y ca-certificates curl
+        install -m 0755 -d "/etc/apt/keyrings"
+        curl -fsSL "https://download.docker.com/linux/ubuntu/gpg" -o "/etc/apt/keyrings/docker.asc"
+        chmod a+r "/etc/apt/keyrings/docker.asc"
 
-    apt update
-    apt install -y ca-certificates curl
-    install -m 0755 -d "/etc/apt/keyrings"
-    curl -fsSL "https://download.docker.com/linux/ubuntu/gpg" -o "/etc/apt/keyrings/docker.asc"
-    chmod a+r "/etc/apt/keyrings/docker.asc"
+        # shellcheck disable=SC1091
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
+            $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" >"/etc/apt/sources.list.d/docker.list"
+        apt update
 
-    # shellcheck disable=SC1091
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
-        $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" >"/etc/apt/sources.list.d/docker.list"
-    apt update
+        apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+    fi
 
-    apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
     getent group docker >"/dev/null" || groupadd docker
     usermod -aG docker "${username}"
     sfg_bash_utils__print_info "${END_TEXT}"
@@ -91,7 +93,10 @@ sfg_seeed_studio_j401_setup__install_chromium() {
     local END_TEXT="< Done installing Chromium."
 
     sfg_bash_utils__print_info "${START_TEXT}"
-    apt install -y chromium-browser
+    # On Ubuntu 24.04 Chromium is only available as a snap (the chromium-browser deb is a transitional package).
+    if ! snap list chromium >"/dev/null" 2>&1; then
+        snap install chromium
+    fi
     sfg_bash_utils__print_info "${END_TEXT}"
 }
 
