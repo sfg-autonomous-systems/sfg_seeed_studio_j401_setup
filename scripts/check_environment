@@ -24,8 +24,18 @@ sfg_seeed_studio_j401_setup__check_environment() {
         return 1
     fi
 
-    if ! grep -q "R36 (release), REVISION: 4.0" "/etc/nv_tegra_release"; then
-        sfg_bash_utils__print_error "This script is only meant to be executed on JetPack version 6.1."
+    if ! grep -q "R39 (release), REVISION: 2.0" "/etc/nv_tegra_release"; then
+        sfg_bash_utils__print_error "This script is only meant to be executed on JetPack version 7.2 (L4T R39.2)."
+        sfg_bash_utils__print_error "For JetPack 6.1 use the 'jetpack-6.1' tag of this repository."
+        return 1
+    fi
+
+    # Seeed's image ships an apt pin file that freezes the L4T, JetPack, CUDA and VPI packages to the validated
+    # versions. Upgrading packages without it can break the system (e.g. nvidia-l4t-bootloader fails on reComputer
+    # boards), so refuse to continue if it is missing.
+    if [[ ! -f "/etc/apt/preferences.d/99-seeed-freeze-jp.pref" ]]; then
+        sfg_bash_utils__print_error "Seeed's apt pin file '/etc/apt/preferences.d/99-seeed-freeze-jp.pref' is missing."
+        sfg_bash_utils__print_error "Please flash the device with Seeed's JetPack 7.2 image."
         return 1
     fi
 
