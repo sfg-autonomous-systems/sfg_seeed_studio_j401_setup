@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 
-# Keep apt from upgrading L4T packages and then update, upgrade, and autoremove packages as described in
-# https://www.forecr.io/blogs/bsp-development/how-to-apply-distro-upgrade-apt-upgrade-on-jetson-modules.
+# Update, upgrade, and autoremove packages without changing the NVIDIA stack.
+#
+# Seeed's image already freezes the L4T, JetPack, CUDA and VPI packages with an apt pin file (checked in
+# check_environment) and holds the kernel packages. We additionally pin TensorRT, which Seeed's pin file misses.
+# Only use "apt upgrade" here: "apt full-upgrade"/"dist-upgrade" may install or remove packages to resolve
+# dependencies.
 sfg_seeed_studio_j401_setup__update_packages() {
     local SCRIPT_DIR
     SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
@@ -11,17 +15,10 @@ sfg_seeed_studio_j401_setup__update_packages() {
     local END_TEXT="< Done updating packages."
 
     sfg_bash_utils__print_info "${START_TEXT}"
-    apt-mark hold 'nvidia-l4t-*'
+    install -m 644 "${SCRIPT_DIR}/../config/99-sfg-pin-tensorrt.pref" "/etc/apt/preferences.d/99-sfg-pin-tensorrt.pref"
     apt update
     apt upgrade -y
     apt autoremove -y
-
-    # Recent versions of snapd changed how it handles application permissions which is incompatible with the L4T kernel as discussed in
-    # https://forums.developer.nvidia.com/t/chromium-other-browsers-not-working-after-flashing-or-updating-heres-why-and-quick-fix/338891.
-    snap download snapd --revision=24724 --target-directory="/tmp/snap/"
-    snap ack "/tmp/snap/snapd_24724.assert"
-    snap install "/tmp/snap/snapd_24724.snap"
-    snap refresh --hold snapd
 
     sfg_bash_utils__print_info "${END_TEXT}"
 }
