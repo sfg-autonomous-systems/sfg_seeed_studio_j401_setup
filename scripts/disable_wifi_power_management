@@ -8,15 +8,18 @@ sfg_seeed_studio_j401_setup__disable_wifi_power_management() {
     SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
     source "${SCRIPT_DIR}/common"
 
-    local START_TEXT="> Setting up a directory to be mounted inside the dev container."
-    local END_TEXT="< Done setting up a directory to be mounted inside the dev container."
+    local START_TEXT="> Disabling WiFi power management."
+    local END_TEXT="< Done disabling WiFi power management."
 
     sfg_bash_utils__print_info "${START_TEXT}"
 
-    if grep -q "^wifi\.powersave" "/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"; then
-        sed -i "s/^wifi\.powersave = .*/wifi.powersave = 2/" "/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"
+    local config_file="/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"
+
+    # wifi.powersave: 0 = default, 1 = ignore, 2 = disable, 3 = enable (see "man nm-settings-nmcli").
+    if grep -q "^wifi\.powersave" "${config_file}" 2>"/dev/null"; then
+        sed -i "s/^wifi\.powersave *=.*/wifi.powersave = 2/" "${config_file}"
     else
-        echo -e "[connection]\nwifi.powersave = 2" | sudo tee -a "/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf" >"/dev/null"
+        echo -e "[connection]\nwifi.powersave = 2" >>"${config_file}"
     fi
 
     sfg_bash_utils__print_info "${END_TEXT}"
