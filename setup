@@ -22,8 +22,10 @@ sfg_seeed_studio_j401_setup__set_up_seeed_studio_j401() {
         source "${script}"
     done
 
+    sfg_seeed_studio_j401_setup__expand_root_partition || exit 1
     sfg_seeed_studio_j401_setup__update_packages
     sfg_seeed_studio_j401_setup__disable_wifi_power_management
+    sfg_seeed_studio_j401_setup__enable_auto_login "${username}" || exit 1
     sfg_seeed_studio_j401_setup__setup_dependencies "${username}"
     sfg_seeed_studio_j401_setup__set_power_mode "40W" || exit 1
     sfg_bash_utils__print_info "${END_TEXT}"

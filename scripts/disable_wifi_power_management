@@ -12,7 +12,6 @@ sfg_seeed_studio_j401_setup__disable_wifi_power_management() {
     local END_TEXT="< Done disabling WiFi power management."
 
     sfg_bash_utils__print_info "${START_TEXT}"
-
     local config_file="/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"
 
     # wifi.powersave: 0 = default, 1 = ignore, 2 = disable, 3 = enable (see "man nm-settings-nmcli").
