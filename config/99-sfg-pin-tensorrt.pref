@@ -1,9 +1,9 @@
-# Keep TensorRT at the version shipped with JetPack 7.2 (L4T R39.2).
+# Keep TensorRT at the version shipped with JetPack 7.2.
 #
-# Seeed's pin file (/etc/apt/preferences.d/99-seeed-freeze-jp.pref) freezes the L4T, JetPack, CUDA and VPI packages but
-# not TensorRT. The r39.2 apt repository also offers TensorRT 11.x built against a newer CUDA (e.g. 11.4.1.31-1+cuda13.4),
-# which does not match the installed CUDA 13.2. Pin-Priority 1001 makes the JetPack 7.2 version the apt candidate, so
-# neither upgrades nor new installs pull in the newer TensorRT.
+# The r39.2 apt repository also offers TensorRT 11.x built against a newer CUDA (e.g. 13.4), which does not match the
+# installed CUDA 13.2.
 Package: tensorrt tensorrt-libs libnvinfer* libnvonnxparsers* python3-libnvinfer*
 Pin: version 10.16.2.10-1+cuda13.2
+# Pin-Priority 1001 makes the JetPack 7.2 version the apt candidate,
+# so neither upgrades nor new installs pull in the newer TensorRT.
 Pin-Priority: 1001

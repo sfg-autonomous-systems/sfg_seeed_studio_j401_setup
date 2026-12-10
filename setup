@@ -24,13 +24,14 @@ sfg_seeed_studio_j401_setup__set_up_seeed_studio_j401() {
 
     sfg_seeed_studio_j401_setup__update_packages
     sfg_seeed_studio_j401_setup__disable_wifi_power_management
-    sfg_seeed_studio_j401_setup__install_dependencies "${username}"
+    sfg_seeed_studio_j401_setup__setup_dependencies "${username}"
     sfg_seeed_studio_j401_setup__set_power_mode "40W" || exit 1
+    sfg_bash_utils__print_info "${END_TEXT}"
 
     # Reboot so that all changes take effect, e.g. the docker group membership.
-    sfg_bash_utils__print_info "${END_TEXT}"
-    sfg_bash_utils__print_info "Rebooting in 5 seconds."
-    sleep 5
+    local delay=5
+    sfg_bash_utils__print_info "Rebooting in ${delay} seconds."
+    sleep "${delay}"
     reboot
 }
 
