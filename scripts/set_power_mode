@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 
-# Set the power mode by its name in /etc/nvpmodel.conf, e.g. "40W".
+# Set the power mode by its name in '/etc/nvpmodel.conf', e.g. '40W'.
 #
-# Never select a power mode by its ID: the IDs differ between nvpmodel configurations. On JetPack 7.2 (Orin NX, super
-# configuration) ID 0 is MAXN_SUPER. Seeed warns that the cooling of the J401 carrier board is insufficient for MAXN SUPER
-# on Orin NX modules and that forcing it may permanently damage the module
-# (https://wiki.seeedstudio.com/reComputer_J4012_Flash_Jetpack/). Therefore, MAXN modes are refused. For the same reason
-# jetson_clocks, which locks the clocks at their maximum, is not run.
+# The power mode is selected by its name, not by its ID, since the IDs can differ between
+# nvpmodel configurations.
 #
 # If switching the power mode requires a reboot, nvpmodel reboots the device right away.
 sfg_seeed_studio_j401_setup__set_power_mode() {

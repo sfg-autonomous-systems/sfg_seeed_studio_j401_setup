@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
 
-# Update, upgrade, and autoremove packages without changing the NVIDIA stack.
-#
-# Seeed's image already freezes the L4T, JetPack, CUDA and VPI packages with an apt pin file (checked in
-# check_environment) and holds the kernel packages. We additionally pin TensorRT, which Seeed's pin file misses.
-# Only use "apt upgrade" here: "apt full-upgrade"/"dist-upgrade" may install or remove packages to resolve
-# dependencies.
+# Update, upgrade, and autoremove packages.
 sfg_seeed_studio_j401_setup__update_packages() {
     local SCRIPT_DIR
     SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
@@ -15,6 +10,9 @@ sfg_seeed_studio_j401_setup__update_packages() {
     local END_TEXT="< Done updating packages."
 
     sfg_bash_utils__print_info "${START_TEXT}"
+    # Pin TensorRT to the version shipped with JetPack 7.2. Seeed's JetPack image already includes a
+    # pin file '/etc/apt/preferences.d/99-seeed-freeze-jp.pref' that freezes the L4T, JetPack, CUDA
+    # and VPI packages but not TensorRT.
     install -m 644 "${SCRIPT_DIR}/../config/99-sfg-pin-tensorrt.pref" "/etc/apt/preferences.d/99-sfg-pin-tensorrt.pref"
     apt update
     apt upgrade -y

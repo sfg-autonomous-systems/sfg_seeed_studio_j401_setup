@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+
+sfg_seeed_studio_j401_setup__setup_git_lfs() {
+    local SCRIPT_DIR
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
+    source "${SCRIPT_DIR}/common"
+
+    local START_TEXT="> Setting up Git LFS."
+    local END_TEXT="< Done setting up Git LFS."
+
+    sfg_bash_utils__print_info "${START_TEXT}"
+    apt install -y git-lfs
+    git lfs install --skip-repo
+    sfg_bash_utils__print_info "${END_TEXT}"
+}
+
+sfg_seeed_studio_j401_setup__setup_jtop() {
+    local SCRIPT_DIR
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
+    source "${SCRIPT_DIR}/common"
+
+    local START_TEXT="> Setting up jtop."
+    local END_TEXT="< Done setting up jtop."
+
+    sfg_bash_utils__print_info "${START_TEXT}"
+    apt install -y \
+        python3-pip \
+        python3-setuptools
+
+    # Keep the version in sync with sfg_agent_devcontainer.
+    pip3 install --break-system-packages jetson-stats==7.2.2
+    jtop --install-service
+    sfg_bash_utils__print_info "${END_TEXT}"
+}
+
+# Seeed's JetPack 7.2 image already ships Docker, so only add the user to the docker group.
+sfg_seeed_studio_j401_setup__setup_docker() {
+    local username="${1}"
+
+    local SCRIPT_DIR
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
+    source "${SCRIPT_DIR}/common"
+
+    local START_TEXT="> Setting up Docker."
+    local END_TEXT="< Done setting up Docker."
+
+    sfg_bash_utils__print_info "${START_TEXT}"
+    getent group docker >"/dev/null" || groupadd docker
+    usermod -aG docker "${username}"
+    sfg_bash_utils__print_info "${END_TEXT}"
+}
+
+sfg_seeed_studio_j401_setup__setup_ntpdate() {
+    local SCRIPT_DIR
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
+    source "${SCRIPT_DIR}/common"
+
+    local START_TEXT="> Setting up ntpdate."
+    local END_TEXT="< Done setting up ntpdate."
+
+    sfg_bash_utils__print_info "${START_TEXT}"
+    apt install -y ntpdate
+    sfg_bash_utils__print_info "${END_TEXT}"
+}
+
+sfg_seeed_studio_j401_setup__setup_chromium() {
+    local SCRIPT_DIR
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
+    source "${SCRIPT_DIR}/common"
+
+    local START_TEXT="> Setting up Chromium."
+    local END_TEXT="< Done setting up Chromium."
+
+    sfg_bash_utils__print_info "${START_TEXT}"
+    snap install chromium
+    sfg_bash_utils__print_info "${END_TEXT}"
+}
+
+sfg_seeed_studio_j401_setup__setup_dependencies() {
+    local username="${1}"
+
+    local SCRIPT_DIR
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
+    source "${SCRIPT_DIR}/common"
+
+    sfg_seeed_studio_j401_setup__setup_git_lfs
+    sfg_seeed_studio_j401_setup__setup_jtop
+    sfg_seeed_studio_j401_setup__setup_docker "${username}"
+    sfg_seeed_studio_j401_setup__setup_ntpdate
+    sfg_seeed_studio_j401_setup__setup_chromium
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    set -e
+    source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)/check_environment"
+    sfg_seeed_studio_j401_setup__check_environment "${1}" || exit 1
+    sfg_seeed_studio_j401_setup__setup_dependencies "${@}"
+fi
