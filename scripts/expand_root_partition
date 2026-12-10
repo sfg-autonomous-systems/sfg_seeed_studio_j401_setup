@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+
+# Grow the root partition (APP) and its ext4 filesystem into the unallocated space after it.
+#
+# Seeed's JetPack 7.2 image no longer asks for the APP partition size during the initial configuration, so the
+# root filesystem keeps its flashed size regardless of the disk size. On Jetson disks, APP is partition 1 but is
+# located physically after all other partitions (kernel, recovery, esp, etc.), so it can be grown in place. If any
+# partition is located after APP, nothing is changed.
+sfg_seeed_studio_j401_setup__expand_root_partition() {
+    local SCRIPT_DIR
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
+    source "${SCRIPT_DIR}/common"
+
+    local START_TEXT="> Expanding root partition."
+    local END_TEXT="< Done expanding root partition."
+
+    sfg_bash_utils__print_info "${START_TEXT}"
+
+    if ! command -v growpart >"/dev/null" 2>&1; then
+        sfg_bash_utils__print_error "'growpart' not found. It is provided by the package 'cloud-guest-utils'."
+        return 1
+    fi
+
+    local root_partition root_fstype
+    root_partition="$(findmnt -no SOURCE /)"
+    root_fstype="$(findmnt -no FSTYPE /)"
+
+    if [[ "${root_fstype}" != "ext4" ]]; then
+        sfg_bash_utils__print_error "Root filesystem on '${root_partition}' is '${root_fstype}', expected 'ext4'."
+        return 1
+    fi
+
+    local partition_name disk_name partition_number partition_start
+    partition_name="$(basename "${root_partition}")"
+    disk_name="$(lsblk -no PKNAME "${root_partition}")"
+    partition_number="$(cat "/sys/class/block/${partition_name}/partition")"
+    partition_start="$(cat "/sys/class/block/${partition_name}/start")"
+
+    # Only grow the root partition if it is located physically last on the disk.
+    local other_partition
+    for other_partition in "/sys/block/${disk_name}/${disk_name}"*; do
+        [[ -f "${other_partition}/start" ]] || continue
+
+        if (($(cat "${other_partition}/start") > partition_start)); then
+            sfg_bash_utils__print_warning "Partition '$(basename "${other_partition}")' is located after '${partition_name}'. Not expanding."
+            sfg_bash_utils__print_info "${END_TEXT}"
+            return 0
+        fi
+    done
+
+    # growpart exits with 1 and prints NOCHANGE if the partition already uses all available space.
+    local growpart_output
+    if growpart_output="$(growpart "/dev/${disk_name}" "${partition_number}" 2>&1)"; then
+        echo "${growpart_output}"
+    elif [[ "${growpart_output}" == *NOCHANGE* ]]; then
+        sfg_bash_utils__print_info "Partition '${partition_name}' already uses all available space."
+    else
+        echo "${growpart_output}"
+        sfg_bash_utils__print_error "Failed to grow partition '${partition_name}'."
+        return 1
+    fi
+
+    # Resize the mounted filesystem online. This does nothing if it already fills the partition.
+    if ! resize2fs "${root_partition}"; then
+        sfg_bash_utils__print_error "Failed to resize the filesystem on '${root_partition}'."
+        return 1
+    fi
+
+    df -h "/"
+    sfg_bash_utils__print_info "${END_TEXT}"
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    set -e
+    source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)/check_environment"
+    sfg_seeed_studio_j401_setup__check_environment "${1}" || exit 1
+    sfg_seeed_studio_j401_setup__expand_root_partition "${@:2}"
+fi
