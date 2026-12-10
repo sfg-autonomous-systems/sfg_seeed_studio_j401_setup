@@ -14,13 +14,10 @@ During the initial configuration setup on the board itself, ensure you have inte
 | Setting | Value |
 | -------- | ------- |
 | Language | `English` |
-| Your name | `SFG Agent` |
-| Your computer's name | Should start with `sfg-` followed by a descriptive string, e.g. `sfg-go2-01` if it's the board mounted on the first Unitree Go2. |
-| Pick a username | `sfg-agent` |
-| Choose a password | Choose a safe, unique password. |
-| Log in automatically | `yes` |
-| APP partition size | Leave blank to use the maximum available size. |
-| Install Chromium Browser | `no` |
+| Full Name | `SFG Agent` |
+| Username | `sfg-agent` |
+| Computer | Should start with `sfg-` followed by a descriptive string, e.g. `sfg-go2-01` if it's the board mounted on the first Unitree Go2. |
+| Password | Choose a safe, unique password. |
 
 Next, when presented with the desktop environment, click through the initial window popup, opting out of everything. If you are presented with the software updater dialog, **do not update/upgrade any packages**.
 
