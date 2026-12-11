@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+# Keep the journal on disk so that logs from previous boots survive a reboot, including an unclean one.
+sfg_seeed_studio_j401_setup__enable_persistent_logging() {
+    local SCRIPT_DIR
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
+    source "${SCRIPT_DIR}/common"
+
+    local START_TEXT="> Enabling persistent logging."
+    local END_TEXT="< Done enabling persistent logging."
+
+    sfg_bash_utils__print_info "${START_TEXT}"
+    # The configuration is installed as a drop-in so that it is not touched by package updates.
+    local CONFIG_DIR="/etc/systemd/journald.conf.d"
+    install -d -m 755 "${CONFIG_DIR}"
+    install -m 644 "${SCRIPT_DIR}/../config/99-sfg-persistent-journal.conf" \
+        "${CONFIG_DIR}/99-sfg-persistent-journal.conf"
+
+    # Create the journal directory and let systemd-tmpfiles set its group and ACLs before journald writes to it.
+    # Otherwise, the first journal files are only readable by root and not by members of the "adm" group.
+    install -d "/var/log/journal"
+    systemd-tmpfiles --create --prefix "/var/log/journal"
+    systemctl restart systemd-journald
+
+    # Move the logs of the current boot from "/run" to "/var/log/journal" so that they are kept as well.
+    journalctl --flush
+    sfg_bash_utils__print_info "${END_TEXT}"
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    set -e
+    source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)/check_environment"
+    sfg_seeed_studio_j401_setup__check_environment "${1}" || exit 1
+    sfg_seeed_studio_j401_setup__enable_persistent_logging "${@:2}"
+fi
