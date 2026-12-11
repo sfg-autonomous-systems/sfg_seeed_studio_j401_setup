@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+# Generate the NVIDIA CDI spec only after the display driver modules are loaded at boot. Otherwise the spec may
+# reference DRM devices that no longer exist and Docker containers using the NVIDIA runtime fail to start. See the
+# installed drop-in for details.
+sfg_seeed_studio_j401_setup__fix_nvidia_cdi_refresh() {
+    local SCRIPT_DIR
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
+    source "${SCRIPT_DIR}/common"
+
+    local START_TEXT="> Fixing NVIDIA CDI refresh ordering."
+    local END_TEXT="< Done fixing NVIDIA CDI refresh ordering."
+
+    sfg_bash_utils__print_info "${START_TEXT}"
+    local CONFIG_DIR="/etc/systemd/system/nvidia-cdi-refresh.service.d"
+    install -d -m 755 "${CONFIG_DIR}"
+    install -m 644 "${SCRIPT_DIR}/../config/99-sfg-nvidia-cdi-refresh-ordering.conf" \
+        "${CONFIG_DIR}/99-sfg-nvidia-cdi-refresh-ordering.conf"
+    systemctl daemon-reload
+
+    # Regenerate the spec now in case the current one was generated too early during this boot.
+    systemctl restart nvidia-cdi-refresh.service
+    sfg_bash_utils__print_info "${END_TEXT}"
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    set -e
+    source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)/check_environment"
+    sfg_seeed_studio_j401_setup__check_environment "${1}" || exit 1
+    sfg_seeed_studio_j401_setup__fix_nvidia_cdi_refresh "${@:2}"
+fi
