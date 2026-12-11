@@ -63,6 +63,19 @@ sfg_seeed_studio_j401_setup__setup_ntpdate() {
     sfg_bash_utils__print_info "${END_TEXT}"
 }
 
+sfg_seeed_studio_j401_setup__setup_nano() {
+    local SCRIPT_DIR
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
+    source "${SCRIPT_DIR}/common"
+
+    local START_TEXT="> Setting up nano."
+    local END_TEXT="< Done setting up nano."
+
+    sfg_bash_utils__print_info "${START_TEXT}"
+    apt install -y nano
+    sfg_bash_utils__print_info "${END_TEXT}"
+}
+
 sfg_seeed_studio_j401_setup__setup_chromium() {
     local SCRIPT_DIR
     SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
@@ -87,6 +100,7 @@ sfg_seeed_studio_j401_setup__setup_dependencies() {
     sfg_seeed_studio_j401_setup__setup_jtop
     sfg_seeed_studio_j401_setup__setup_docker "${username}"
     sfg_seeed_studio_j401_setup__setup_ntpdate
+    sfg_seeed_studio_j401_setup__setup_nano
     sfg_seeed_studio_j401_setup__setup_chromium
 }
 
