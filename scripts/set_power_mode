@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+
+# Set the power mode by its name in '/etc/nvpmodel.conf', e.g. '40W'.
+#
+# The power mode is selected by its name, not by its ID, since the IDs can differ between
+# nvpmodel configurations.
+#
+# If switching the power mode requires a reboot, nvpmodel reboots the device right away.
+sfg_seeed_studio_j401_setup__set_power_mode() {
+    local mode_name="${1}"
+
+    local SCRIPT_DIR
+    SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)"
+    source "${SCRIPT_DIR}/common"
+
+    local START_TEXT="> Setting power mode '${mode_name}'."
+    local END_TEXT="< Done setting power mode '${mode_name}'."
+
+    sfg_bash_utils__print_info "${START_TEXT}"
+
+    if [[ -z "${mode_name}" ]]; then
+        sfg_bash_utils__print_error "No power mode given. Usage: set_power_mode <mode name>, e.g. '40W'."
+        return 1
+    fi
+
+    if [[ "${mode_name^^}" == MAXN* ]]; then
+        sfg_bash_utils__print_error "Refusing to set power mode '${mode_name}': MAXN modes may permanently damage the module on the J401."
+        return 1
+    fi
+
+    local mode_id
+    mode_id="$(awk -v name="${mode_name}" '
+        $1 == "<" && $2 == "POWER_MODEL" {
+            id = ""; mode = ""
+            for (i = 3; i <= NF; i++) {
+                if ($i ~ /^ID=/) id = substr($i, 4)
+                if ($i ~ /^NAME=/) mode = substr($i, 6)
+            }
+            if (mode == name) print id
+        }' "/etc/nvpmodel.conf")"
+
+    if [[ ! "${mode_id}" =~ ^[0-9]+$ ]]; then
+        sfg_bash_utils__print_error "Power mode '${mode_name}' not found in '/etc/nvpmodel.conf'."
+        return 1
+    fi
+
+    local current_mode_name
+    current_mode_name="$(nvpmodel --query | sed -n "s/^NV Power Mode: //p")"
+
+    if [[ "${current_mode_name}" == "${mode_name}" ]]; then
+        sfg_bash_utils__print_info "Power mode '${mode_name}' is already set."
+    else
+        nvpmodel --force --mode "${mode_id}"
+    fi
+
+    sfg_bash_utils__print_info "${END_TEXT}"
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    set -e
+    source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>"/dev/null" && pwd)/check_environment"
+    sfg_seeed_studio_j401_setup__check_environment "${1}" || exit 1
+    sfg_seeed_studio_j401_setup__set_power_mode "${@:2}"
+fi

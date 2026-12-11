@@ -1,0 +1,9 @@
+# Keep TensorRT at the version shipped with JetPack 7.2.
+#
+# The r39.2 apt repository also offers TensorRT 11.x built against a newer CUDA (e.g. 13.4), which does not match the
+# installed CUDA 13.2.
+Package: tensorrt tensorrt-libs libnvinfer* libnvonnxparsers* python3-libnvinfer*
+Pin: version 10.16.2.10-1+cuda13.2
+# Pin-Priority 1001 makes the JetPack 7.2 version the apt candidate,
+# so neither upgrades nor new installs pull in the newer TensorRT.
+Pin-Priority: 1001
